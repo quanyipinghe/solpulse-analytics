@@ -1,0 +1,21 @@
+{
+  "name": "solpulse-analytics",
+  "version": "1.0.0",
+  "description": "SolPulse — Solana Narrative Rotation Tracker, Daily Market Brief Generator & Embeddable Live Chart Widget powered by CoinGecko & GeckoTerminal APIs",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test.mjs"
+  },
+  "keywords": [
+    "solana",
+    "coingecko",
+    "geckoterminal",
+    "analytics",
+    "narrative-rotation",
+    "superteam",
+    "embeddable-widget"
+  ],
+  "license": "MIT"
+}

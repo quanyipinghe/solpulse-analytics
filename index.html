@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolPulse — Solana Narrative Rotation, Market Briefs &amp; Embeddable Charts</title>
+  <meta name="description" content="Real-time Solana Narrative Rotation Tracker, One-Click Daily Market Brief Generator, and Drop-In Embeddable Live Chart Widget powered by CoinGecko API." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部实时 Solana 主网遥测条 + CoinGecko 官方归属徽章 -->
+  <div class="telemetry-bar">
+    <div class="telemetry-inner">
+      <div class="telemetry-group">
+        <span class="telemetry-pill">
+          <span class="pulse-dot"></span>
+          <strong>Solana Mainnet-Beta</strong>
+        </span>
+        <span class="telemetry-pill">Slot <strong id="rpcSlot" class="mono">—</strong></span>
+        <span class="telemetry-pill">Epoch <strong id="rpcEpoch" class="mono">—</strong></span>
+        <span class="telemetry-pill">Block Height <strong id="rpcBlockHeight" class="mono">—</strong></span>
+      </div>
+      <div class="telemetry-group">
+        <span class="telemetry-pill">Updated <strong id="lastUpdated" class="mono">—</strong></span>
+        <a class="cg-badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
+          ● Powered by CoinGecko API
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- 头部品牌与快捷导航 -->
+    <header class="hero-header">
+      <div>
+        <div class="brand-row">
+          <div class="brand-logo" aria-hidden="true">SP</div>
+          <div>
+            <h1 class="brand-title">SolPulse</h1>
+            <p class="brand-sub">Solana Narrative Rotation Tracker · Daily Market Brief Generator · Embeddable Live Charts</p>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <nav class="nav-anchors" aria-label="Sections">
+          <a class="nav-link" href="#rotation">Narrative Rotation</a>
+          <a class="nav-link" href="#pools">DEX Pools</a>
+          <a class="nav-link" href="#brief">Market Brief</a>
+          <a class="nav-link" href="#embed">Embed Widget</a>
+        </nav>
+        <button id="refreshBtn" class="btn btn-primary" type="button">↻ Refresh Live Data</button>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="status-banner" role="alert"></div>
+
+    <!-- 顶部 4 项生态核心 KPI -->
+    <section class="kpi-grid" aria-label="Solana Ecosystem Summary">
+      <div class="kpi-card">
+        <div class="kpi-label">Tracked Ecosystem Cap</div>
+        <div id="kpiEcoCap" class="kpi-value mono">—</div>
+        <div id="kpiEcoChange" class="kpi-sub mono">Loading CoinGecko data…</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Leading Narrative (24h)</div>
+        <div id="kpiLeader" class="kpi-value">—</div>
+        <div id="kpiLeaderSub" class="kpi-sub mono">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Highest Turnover Heat</div>
+        <div id="kpiHottest" class="kpi-value">—</div>
+        <div id="kpiHottestSub" class="kpi-sub mono">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Top 10 Trending DEX Vol</div>
+        <div id="kpiPoolVol" class="kpi-value mono">—</div>
+        <div id="kpiPoolSub" class="kpi-sub mono">GeckoTerminal Solana</div>
+      </div>
+    </section>
+
+    <!-- 模块 1：实时 Solana 叙事轮动追踪器 -->
+    <section id="rotation" class="section-block">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">1. Real-Time Solana Narrative Rotation Tracker</h2>
+          <p class="section-desc">5 core Solana sectors · Live CoinGecko 24h &amp; 7d performance, volume-to-market-cap turnover heat, and inline sparklines. Click any token to load it into the Embed Widget.</p>
+        </div>
+        <div class="controls-row">
+          <div class="segmented" role="group" aria-label="Weighting">
+            <button type="button" data-weight="eq" class="active">Equal-Weighted</button>
+            <button type="button" data-weight="cap">Cap-Weighted</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Timeframe">
+            <button type="button" data-tf="24h" class="active">24h Return</button>
+            <button type="button" data-tf="7d">7d Return</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rotation-layout">
+        <!-- 左侧：5 大叙事热力矩阵 -->
+        <div class="panel">
+          <h3 class="panel-title">
+            <span>Narrative Rotation Heatmap</span>
+            <span class="panel-hint">Tile intensity = return magnitude · Click token to embed</span>
+          </h3>
+          <div id="heatmapContainer" class="heatmap-sectors">
+            <div class="kpi-sub">Loading live CoinGecko sector data…</div>
+          </div>
+        </div>
+
+        <!-- 右侧：纯 SVG 动量柱状图 + 换手热度图 -->
+        <div class="panel">
+          <h3 class="panel-title">
+            <span>Sector Momentum &amp; Turnover Heat</span>
+            <span id="chartSubtitle" class="panel-hint">Equal-Weighted · 24h vs 7d</span>
+          </h3>
+          <div id="momentumChartContainer" class="svg-chart-wrap"></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+          <h3 class="panel-title">
+            <span>24h Volume / Market Cap Turnover Heat</span>
+            <span class="panel-hint">Capital velocity indicator</span>
+          </h3>
+          <div id="turnoverChartContainer" class="svg-chart-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模块 1B：GeckoTerminal Solana 热门池与新池 -->
+    <section id="pools" class="section-block">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Solana On-Chain DEX Pulse (GeckoTerminal)</h2>
+          <p class="section-desc">Live trending and newly created Solana liquidity pools with direct Solscan links and one-click Embed Builder integration.</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Pool feed">
+          <button type="button" data-pool-tab="trending" class="active">Trending Pools</button>
+          <button type="button" data-pool-tab="new">New Pools</button>
+        </div>
+      </div>
+
+      <div class="panel table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Pool</th>
+              <th>DEX</th>
+              <th>Price (USD)</th>
+              <th>1h</th>
+              <th>24h</th>
+              <th>24h Volume</th>
+              <th>Liquidity</th>
+              <th>Buys / Sells</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="poolsTableBody">
+            <tr><td colspan="10" class="kpi-sub">Loading live GeckoTerminal Solana pools…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 模块 2：一键每日 Solana 市场简报生成器 -->
+    <section id="brief" class="section-block">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">2. One-Click Daily Solana Market Brief Generator</h2>
+          <p class="section-desc">Synthesizes live CoinGecko sector rotation and GeckoTerminal DEX liquidity into publish-ready X Threads or Markdown Newsletters. Zero fabricated stats.</p>
+        </div>
+        <div class="controls-row">
+          <div class="segmented" role="group" aria-label="Brief format">
+            <button type="button" data-brief-format="x-thread" class="active">X Thread (5 Posts)</button>
+            <button type="button" data-brief-format="newsletter">Markdown Newsletter</button>
+          </div>
+          <button id="copyBriefBtn" class="btn btn-primary" type="button">📋 Copy Brief</button>
+          <button id="downloadBriefBtn" class="btn" type="button">⬇ Download .md</button>
+        </div>
+      </div>
+
+      <div id="briefOutput" class="brief-grid"></div>
+    </section>
+
+    <!-- 模块 3：可嵌入实时图表组件构建器 -->
+    <section id="embed" class="section-block">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">3. Drop-In Embeddable Live Chart Widget (<span class="mono">embed.html</span>)</h2>
+          <p class="section-desc">Embed live Solana token price, 24h change, top DEX pool liquidity, and an SVG OHLCV sparkline into any Substack, Ghost, Mirror, or research blog via iframe.</p>
+        </div>
+      </div>
+
+      <div class="embed-builder-grid">
+        <div class="panel">
+          <h3 class="panel-title">
+            <span>Configure Embed Widget</span>
+            <a id="openEmbedDirect" href="./embed.html?mint=So11111111111111111111111111111111111111112&theme=dark" target="_blank" rel="noopener noreferrer" class="panel-hint">Open standalone ↗</a>
+          </h3>
+
+          <div class="form-row">
+            <span class="form-label">Quick Presets (or click any token/pool above)</span>
+            <div id="embedPresets" class="preset-pills"></div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-label" for="embedMintInput">Solana Token Mint Address</label>
+            <div style="display:flex;gap:8px;">
+              <input id="embedMintInput" class="text-input" type="text" value="So11111111111111111111111111111111111111112" placeholder="Paste any Solana SPL token mint..." />
+              <button id="applyMintBtn" class="btn btn-primary" type="button">Load</button>
+            </div>
+          </div>
+
+          <div class="form-row" style="display:flex;gap:14px;flex-wrap:wrap;">
+            <div>
+              <span class="form-label">Theme</span>
+              <div class="segmented" role="group" aria-label="Embed theme">
+                <button type="button" data-embed-theme="dark" class="active">Dark</button>
+                <button type="button" data-embed-theme="light">Light</button>
+              </div>
+            </div>
+            <div>
+              <span class="form-label">Height</span>
+              <div class="segmented" role="group" aria-label="Embed height">
+                <button type="button" data-embed-height="260" class="active">Standard (260px)</button>
+                <button type="button" data-embed-height="215">Compact (215px)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <span class="form-label">Copy-Paste HTML Iframe Snippet</span>
+            <div id="embedCodeBox" class="code-box"></div>
+            <button id="copyEmbedBtn" class="btn btn-primary" type="button">📋 Copy Embed HTML</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">
+            <span>Live Iframe Preview</span>
+            <span id="embedPreviewLabel" class="panel-hint mono">embed.html?mint=So1111…1112&amp;theme=dark</span>
+          </h3>
+          <iframe
+            id="embedPreviewFrame"
+            class="embed-preview-frame"
+            height="260"
+            title="SolPulse Embeddable Live Chart Preview"
+            src="./embed.html?mint=So11111111111111111111111111111111111111112&theme=dark"
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div>
+        <strong>SolPulse</strong> — Built for the CoinGecko × Superteam Long Tail Analytics, Data &amp; Media Track. Zero third-party dependencies.
+      </div>
+      <div>
+        Market &amp; DEX data <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer"><strong>Powered by CoinGecko API</strong></a> &amp; GeckoTerminal · On-chain telemetry via Solana Mainnet RPC.
+      </div>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

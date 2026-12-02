@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolPulse Live Token Widget</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #111a2e;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --pos: #10b981;
+      --pos-bg: rgba(16, 185, 129, 0.16);
+      --neg: #f43f5e;
+      --neg-bg: rgba(244, 63, 94, 0.16);
+      --accent: #14f195;
+      --cg: #8dc63f;
+    }
+
+    body[data-theme="light"] {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --pos: #059669;
+      --pos-bg: rgba(5, 150, 105, 0.12);
+      --neg: #e11d48;
+      --neg-bg: rgba(225, 29, 72, 0.12);
+      --accent: #7c3aed;
+      --cg: #5a8c1f;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .widget {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 16px 10px;
+      background: var(--card);
+    }
+
+    .top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .token-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #9945ff, #14f195);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #061018;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .symbol {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .name {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 150px;
+    }
+
+    .mint-link {
+      font-size: 11px;
+      color: var(--muted);
+      text-decoration: none;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+
+    .mint-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .price-block {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .price {
+      font-size: 20px;
+      font-weight: 800;
+      font-family: ui-monospace, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .change {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+
+    .change.pos { background: var(--pos-bg); color: var(--pos); }
+    .change.neg { background: var(--neg-bg); color: var(--neg); }
+
+    .chart-wrap {
+      margin: 8px 0 6px;
+      flex: 1;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+    }
+
+    .chart-wrap svg {
+      width: 100%;
+      height: 100%;
+      max-height: 98px;
+      display: block;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 7px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-weight: 700;
+      font-family: ui-monospace, Menlo, monospace;
+      margin-top: 1px;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .footer a {
+      color: var(--cg);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .footer a:hover { text-decoration: underline; }
+
+    .loading {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      width: 100%;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="widget">
+    <div class="top">
+      <div class="token-id">
+        <div id="wAvatar" class="avatar">SP</div>
+        <div>
+          <div class="name-row">
+            <span id="wSymbol" class="symbol">Loading…</span>
+            <span id="wName" class="name"></span>
+          </div>
+          <a id="wMintLink" class="mint-link" href="#" target="_blank" rel="noopener noreferrer">Solscan ↗</a>
+        </div>
+      </div>
+      <div class="price-block">
+        <div id="wPrice" class="price">—</div>
+        <span id="wChange" class="change pos">0.00%</span>
+      </div>
+    </div>
+
+    <div id="wChart" class="chart-wrap">
+      <div class="loading">Fetching 24h OHLCV from GeckoTerminal…</div>
+    </div>
+
+    <div class="stats">
+      <div>
+        <div class="stat-label">Top Pool Liq</div>
+        <div id="wLiq" class="stat-val">—</div>
+      </div>
+      <div>
+        <div class="stat-label">24h Volume</div>
+        <div id="wVol" class="stat-val">—</div>
+      </div>
+      <div>
+        <div class="stat-label">FDV / MCap</div>
+        <div id="wFdv" class="stat-val">—</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span id="wPoolName">SolPulse Live Widget</span>
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Powered by CoinGecko API</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { fetchTokenWidgetData, formatPct, formatUsd } from './api.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const mint = params.get('mint') || 'So11111111111111111111111111111111111111112';
+    const theme = params.get('theme') === 'light' ? 'light' : 'dark';
+    document.body.setAttribute('data-theme', theme);
+
+    /**
+     * 渲染纯 SVG 24h OHLCV 面积折线图（零第三方图表库）
+     */
+    function renderOhlcvSvg(ohlcv, isPositive) {
+      if (!Array.isArray(ohlcv) || ohlcv.length < 2) {
+        return '<div class="loading">OHLCV sparkline unavailable for this pool</div>';
+      }
+      const closes = ohlcv.map((c) => c.close);
+      const min = Math.min(...closes);
+      const max = Math.max(...closes);
+      const span = max - min || 1;
+      const w = 420;
+      const h = 86;
+      const padX = 4;
+      const padY = 12;
+
+      const pts = closes.map((val, i) => {
+        const x = padX + (i / (closes.length - 1)) * (w - padX * 2);
+        const y = h - padY - ((val - min) / span) * (h - padY * 2);
+        return [x, y];
+      });
+
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${pts[pts.length - 1][0].toFixed(1)},${h - 2} L${pts[0][0].toFixed(1)},${h - 2} Z`;
+      const stroke = isPositive ? '#10b981' : '#f43f5e';
+      const gradId = `g_${Math.random().toString(36).slice(2, 8)}`;
+
+      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="24h OHLCV Sparkline">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${stroke}" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="${stroke}" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        <path d="${areaPath}" fill="url(#${gradId})" />
+        <path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="4" y="10" fill="currentColor" opacity="0.55" font-size="9" font-family="ui-monospace, monospace">24h H: ${formatUsd(max)}</text>
+        <text x="${w - 4}" y="10" text-anchor="end" fill="currentColor" opacity="0.55" font-size="9" font-family="ui-monospace, monospace">24h L: ${formatUsd(min)}</text>
+      </svg>`;
+    }
+
+    async function loadWidget() {
+      try {
+        const data = await fetchTokenWidgetData(mint);
+        document.getElementById('wSymbol').textContent = data.symbol;
+        document.getElementById('wName').textContent = data.name;
+        const mintLink = document.getElementById('wMintLink');
+        mintLink.href = data.solscanTokenUrl;
+        mintLink.textContent = `${data.mint.slice(0, 6)}…${data.mint.slice(-4)} · Solscan ↗`;
+
+        const avatar = document.getElementById('wAvatar');
+        if (data.imageUrl && data.imageUrl !== 'missing.png') {
+          avatar.innerHTML = `<img src="${data.imageUrl}" alt="${data.symbol}" />`;
+        } else {
+          avatar.textContent = data.symbol.slice(0, 3);
+        }
+
+        document.getElementById('wPrice').textContent = formatUsd(data.priceUsd);
+        const chgEl = document.getElementById('wChange');
+        const isPos = data.change24h >= 0;
+        chgEl.textContent = `${formatPct(data.change24h)} (24h)`;
+        chgEl.className = `change ${isPos ? 'pos' : 'neg'}`;
+
+        document.getElementById('wLiq').textContent = data.topPool ? formatUsd(data.topPool.reserveUsd, true) : '—';
+        document.getElementById('wVol').textContent = formatUsd(data.volume24hUsd, true);
+        document.getElementById('wFdv').textContent = formatUsd(data.marketCapUsd || data.fdvUsd, true);
+        document.getElementById('wPoolName').textContent = data.topPool
+          ? `Top Pool: ${data.topPool.name}`
+          : 'SolPulse Live Widget';
+
+        document.getElementById('wChart').innerHTML = renderOhlcvSvg(data.ohlcv, isPos);
+      } catch (err) {
+        document.getElementById('wSymbol').textContent = 'Error';
+        document.getElementById('wChart').innerHTML = `<div class="loading">Failed to load token data: ${err.message}</div>`;
+      }
+    }
+
+    loadWidget();
+  </script>
+</body>
+</html>
